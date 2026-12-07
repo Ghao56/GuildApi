@@ -26,6 +26,7 @@ public sealed class AccountService(
             .Where(item => item.PlayerId == playerId)
             .Select(item => new
             {
+                item.PlayerId,
                 item.Username,
                 item.DisplayName,
                 item.Gold,
@@ -42,7 +43,7 @@ public sealed class AccountService(
             ? null
             : new MeGuildResponse(player.GuildId.Value, player.GuildName!, player.Rank!, player.ContributedGold);
 
-        return new MeResponse(player.Username, player.DisplayName, player.Gold, player.Role, guild);
+        return new MeResponse(player.PlayerId, player.Username, player.DisplayName, player.Gold, player.Role, guild);
     }
 
     public async Task ChangePasswordAsync(ChangePasswordRequest request, CancellationToken cancellationToken)

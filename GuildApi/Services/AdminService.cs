@@ -53,7 +53,9 @@ public sealed class AdminService(AppDbContext db) : IAdminService
 
         if (player.Role == Roles.Admin)
         {
-            throw new BadRequestException("Không thể khóa tài khoản Admin.");
+            throw new BadRequestException(isLocked
+                ? "Không thể khóa tài khoản Admin."
+                : "Không thể mở khóa tài khoản Admin.");
         }
 
         player.IsLocked = isLocked;

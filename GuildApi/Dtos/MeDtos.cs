@@ -5,6 +5,7 @@ namespace GuildApi.Dtos;
 public sealed record MeGuildResponse(int GuildId, string GuildName, string Rank, int ContributedGold);
 
 public sealed record MeResponse(
+    int PlayerId,
     string Username,
     string DisplayName,
     int Gold,

@@ -3,6 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace GuildApi.Dtos;
 
 public sealed record MemberResponse(
+    int PlayerId,
     string Username,
     string DisplayName,
     string Rank,

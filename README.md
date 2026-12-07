@@ -15,16 +15,10 @@ git clone <repo-url>
 cd "Đề thi thử 2"
 ```
 
-Đặt mật khẩu MySQL thật (KHÔNG sửa file `appsettings.json`, không commit mật khẩu):
+Sửa `Password=` trong `ConnectionStrings:Default` của `GuildApi/appsettings.json` thành mật khẩu MySQL thật:
 
-```bash
-# user-secrets (khuyến nghị, chỉ cho máy local)
-cd GuildApi
-dotnet user-secrets init
-dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Port=3306;Database=gam106_guild;User ID=root;Password=MAT_KHAU_THAT;AllowPublicKeyRetrieval=True;"
-
-# hoặc biến môi trường
-ConnectionStrings__Default="Server=localhost;Port=3306;Database=gam106_guild;User ID=root;Password=MAT_KHAU_THAT;AllowPublicKeyRetrieval=True;"
+```json
+"Default": "Server=localhost;Port=3306;Database=gam106_guild;User ID=root;Password=MAT_KHAU_THAT;AllowPublicKeyRetrieval=True;"
 ```
 
 Chạy ứng dụng:
@@ -32,6 +26,14 @@ Chạy ứng dụng:
 ```bash
 dotnet run --project GuildApi
 # hoặc: cd GuildApi && dotnet run
+```
+
+Tùy chọn (không bắt buộc): nếu không muốn ghi mật khẩu vào `appsettings.json`, dùng user-secrets:
+
+```bash
+cd GuildApi
+dotnet user-secrets init
+dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Port=3306;Database=gam106_guild;User ID=root;Password=MAT_KHAU_THAT;AllowPublicKeyRetrieval=True;"
 ```
 
 Swagger: <http://localhost:5000/swagger> (hoặc cổng hiển thị trong console).
@@ -128,3 +130,4 @@ Mọi lỗi đều trả JSON `{"message": "..."}` tiếng Việt có dấu, k�
 7. **`Jwt:Key` trong `appsettings.json` chỉ là key demo** cho bài thi; production phải cấp qua `Jwt__Key`.
 8. Tìm kiếm theo tên/username dùng `LIKE` có escape `%`, `_`, `\`.
 9. Đơn xin gia nhập bị từ chối/duyệt/hủy đều ghi `HandledAt = DateTime.UtcNow`.
+10. **DisplayName và GuildName dùng varchar(50) với bộ ký tự utf8mb4 thay cho nvarchar(50).** Trong MySQL, NVARCHAR chỉ là bí danh của utf8mb3 (đã lỗi thời), còn utf8mb4 lưu đủ tiếng Việt và cho phép dùng collation utf8mb4_0900_as_ci để chống trùng tên bang không phân biệt hoa thường.

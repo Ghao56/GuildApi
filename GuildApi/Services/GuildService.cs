@@ -251,6 +251,13 @@ public sealed class GuildService(
 
     public async Task CancelJoinRequestAsync(int requestId, CancellationToken cancellationToken)
     {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        if ((await LockPlayerAsync(PlayerId, cancellationToken)).Count == 0)
+        {
+            throw new NotFoundException("Không tìm thấy tài khoản.");
+        }
+
         var joinRequest = await db.JoinRequests
             .FirstOrDefaultAsync(
                 request => request.RequestId == requestId && request.PlayerId == PlayerId,
@@ -265,6 +272,7 @@ public sealed class GuildService(
         joinRequest.Status = RequestStatuses.Cancelled;
         joinRequest.HandledAt = DateTime.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<MemberResponse>> GetMembersAsync(CancellationToken cancellationToken)
@@ -278,6 +286,7 @@ public sealed class GuildService(
             .ThenByDescending(member => member.ContributedGold)
             .ThenBy(member => member.Player.Username)
             .Select(member => new MemberResponse(
+                member.PlayerId,
                 member.Player.Username,
                 member.Player.DisplayName,
                 member.Rank,
@@ -458,6 +467,13 @@ public sealed class GuildService(
             throw new BadRequestException("Bạn không thể tự đuổi mình.");
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        if ((await LockPlayerAsync(playerId, cancellationToken)).Count == 0)
+        {
+            throw new NotFoundException("Không tìm thấy thành viên trong bang.");
+        }
+
         var target = await db.GuildMembers.FirstOrDefaultAsync(
             member => member.PlayerId == playerId && member.GuildId == membership.GuildId,
             cancellationToken)
@@ -475,6 +491,7 @@ public sealed class GuildService(
 
         db.GuildMembers.Remove(target);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task UpdateGuildAsync(UpdateGuildRequest request, CancellationToken cancellationToken)
@@ -490,6 +507,13 @@ public sealed class GuildService(
         if (request.MaxMembers is < 10 or > 50)
         {
             throw new BadRequestException("MaxMembers phải nằm trong khoảng 10 đến 50.");
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        if ((await LockGuildAsync(membership.GuildId, cancellationToken)).Count == 0)
+        {
+            throw new NotFoundException("Không tìm thấy bang hội.");
         }
 
         var memberCount = await db.GuildMembers.CountAsync(
@@ -514,6 +538,7 @@ public sealed class GuildService(
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException)
         {
