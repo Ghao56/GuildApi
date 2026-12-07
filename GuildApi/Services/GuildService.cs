@@ -407,11 +407,17 @@ public sealed class GuildService(
 
     public async Task ApproveAsync(int requestId, CancellationToken cancellationToken)
     {
-        var membership = await RequireMembershipAsync(cancellationToken);
-
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        var guild = (await LockGuildAsync(membership.GuildId, cancellationToken)).FirstOrDefault()
+        var membership = await LockMyMembershipAsync(cancellationToken);
+        if (membership.Rank == Ranks.Member)
+        {
+            throw new ForbiddenException("Bạn không đủ quyền trong bang để thực hiện thao tác này.");
+        }
+
+        var guild = await db.Guilds
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.GuildId == membership.GuildId, cancellationToken)
             ?? throw new NotFoundException("Không tìm thấy bang hội.");
 
         var joinRequest = await db.JoinRequests.FirstOrDefaultAsync(
@@ -498,6 +504,10 @@ public sealed class GuildService(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         var membership = await LockMyMembershipAsync(cancellationToken);
+        if (membership.Rank == Ranks.Member)
+        {
+            throw new ForbiddenException("Bạn không đủ quyền trong bang để thực hiện thao tác này.");
+        }
 
         if ((await LockPlayerAsync(playerId, cancellationToken)).Count == 0)
         {
