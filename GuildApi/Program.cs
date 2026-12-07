@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using MySqlConnector;
 using Pomelo.EntityFrameworkCore.MySql.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -228,7 +229,18 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await db.Database.MigrateAsync();
+    try
+    {
+        await db.Database.MigrateAsync();
+    }
+    catch (Exception ex) when (ex is MySqlException || ex.InnerException is MySqlException)
+    {
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+        Console.Error.WriteLine("Cần MySQL 8.0 trở lên; MariaDB và MySQL 5.7 không được hỗ trợ.");
+        Environment.ExitCode = 1;
+        return;
+    }
+
     await DatabaseSeeder.SeedAsync(db);
 }
 

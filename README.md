@@ -8,6 +8,8 @@ Web API quản lý bang hội cho game online.
 
 Yêu cầu: .NET SDK 9, MySQL 8 trở lên.
 
+**MariaDB và MySQL 5.7 không được hỗ trợ.**
+
 1. Clone repo:
    ```bash
    git clone <link-repo>
