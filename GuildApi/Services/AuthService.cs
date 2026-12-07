@@ -5,6 +5,7 @@ using GuildApi.Data;
 using GuildApi.Dtos;
 using GuildApi.Entities;
 using Microsoft.EntityFrameworkCore;
+using MySqlConnector;
 
 namespace GuildApi.Services;
 
@@ -57,7 +58,7 @@ public sealed class AuthService(
         {
             await db.SaveChangesAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { Number: 1062 })
         {
             throw new ConflictException("Username đã tồn tại.");
         }

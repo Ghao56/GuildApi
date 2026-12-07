@@ -5,6 +5,7 @@ using GuildApi.Data;
 using GuildApi.Dtos;
 using GuildApi.Entities;
 using Microsoft.EntityFrameworkCore;
+using MySqlConnector;
 
 namespace GuildApi.Services;
 
@@ -179,7 +180,7 @@ public sealed class GuildService(
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { Number: 1062 })
         {
             throw new ConflictException("Tên bang đã tồn tại.");
         }
@@ -462,9 +463,9 @@ public sealed class GuildService(
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { Number: 1062 })
         {
-            throw new ConflictException("Người chơi này đã thuộc một bang khác.");
+            throw new BadRequestException("Người chơi này đã thuộc một bang khác.");
         }
     }
 
@@ -580,7 +581,7 @@ public sealed class GuildService(
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { Number: 1062 })
         {
             throw new ConflictException("Tên bang đã tồn tại.");
         }
