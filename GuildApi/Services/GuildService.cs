@@ -196,6 +196,9 @@ public sealed class GuildService(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
+        var guild = (await LockGuildAsync(guildId, cancellationToken)).FirstOrDefault()
+            ?? throw new NotFoundException("Không tìm thấy bang hội.");
+
         if ((await LockPlayerAsync(PlayerId, cancellationToken)).Count == 0)
         {
             throw new NotFoundException("Không tìm thấy tài khoản.");
@@ -205,9 +208,6 @@ public sealed class GuildService(
         {
             throw new BadRequestException("Bạn đã tham gia bang hội nên không thể gửi đơn.");
         }
-
-        var guild = (await LockGuildAsync(guildId, cancellationToken)).FirstOrDefault()
-            ?? throw new NotFoundException("Không tìm thấy bang hội.");
 
         var memberCount = await db.GuildMembers.CountAsync(member => member.GuildId == guildId, cancellationToken);
         if (memberCount >= guild.MaxMembers)
@@ -323,10 +323,11 @@ public sealed class GuildService(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
+        var membership = await LockMyMembershipAsync(cancellationToken);
         var player = (await LockPlayerAsync(PlayerId, cancellationToken)).FirstOrDefault()
             ?? throw new NotFoundException("Không tìm thấy tài khoản.");
-        var membership = await RequireMembershipAsync(cancellationToken);
-        var guild = (await LockGuildAsync(membership.GuildId, cancellationToken)).FirstOrDefault()
+        var guild = await db.Guilds.FirstOrDefaultAsync(
+                item => item.GuildId == membership.GuildId, cancellationToken)
             ?? throw new NotFoundException("Không tìm thấy bang hội.");
 
         if (player.Gold < amount)
@@ -489,14 +490,14 @@ public sealed class GuildService(
 
     public async Task KickAsync(int playerId, CancellationToken cancellationToken)
     {
-        var membership = await RequireMembershipAsync(cancellationToken);
-
         if (playerId == PlayerId)
         {
             throw new BadRequestException("Bạn không thể tự đuổi mình.");
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var membership = await LockMyMembershipAsync(cancellationToken);
 
         if ((await LockPlayerAsync(playerId, cancellationToken)).Count == 0)
         {
