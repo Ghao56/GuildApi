@@ -1,133 +1,106 @@
 # GAM106 – Đề thi thử 2: Quản lý Bang hội
 
-Web API quản lý bang hội cho game online, xây dựng bằng **ASP.NET Core Web API (.NET 9)**, **EF Core 9 + Pomelo MySQL**, JWT lưu trong cookie **HttpOnly**.
+Web API quản lý bang hội cho game online.
 
-## 1. Yêu cầu môi trường
+**Công nghệ:** ASP.NET Core Web API (.NET 9), Entity Framework Core 9 (Pomelo MySQL), JWT lưu trong cookie HttpOnly, Swagger.
 
-- .NET SDK 9.0 trở lên (runtime `Microsoft.AspNetCore.App 9.x`)
-- MySQL 8.0 trở lên (đã kiểm thử với MySQL 9.7)
-- Tài khoản MySQL có quyền tạo database `gam106_guild`
+## Cài đặt và chạy
 
-## 2. Chạy từ clone sạch
+Yêu cầu: .NET SDK 9, MySQL 8 trở lên.
 
-```bash
-git clone <repo-url>
-cd "Đề thi thử 2"
-```
+1. Clone repo:
+   ```bash
+   git clone <link-repo>
+   cd <ten-thu-muc-repo>
+   ```
+2. Mở `GuildApi/appsettings.json`, điền mật khẩu MySQL của máy bạn vào `Password=` trong `ConnectionStrings:Default` (mặc định để trống).
+3. Chạy:
+   ```bash
+   dotnet run --project GuildApi
+   ```
+4. Mở Swagger: http://localhost:5000/swagger (hoặc cổng hiện trong console).
 
-Sửa `Password=` trong `ConnectionStrings:Default` của `GuildApi/appsettings.json` thành mật khẩu MySQL thật:
+Lần chạy đầu, ứng dụng tự chạy Migration để tạo database `gam106_guild` và thêm dữ liệu mẫu.
 
-```json
-"Default": "Server=localhost;Port=3306;Database=gam106_guild;User ID=root;Password=MAT_KHAU_THAT;AllowPublicKeyRetrieval=True;"
-```
+> `Jwt:Key` trong `appsettings.json` chỉ dùng cho bài thi. Khi triển khai thật cần thay bằng biến môi trường `Jwt__Key` (tối thiểu 32 ký tự).
 
-Chạy ứng dụng:
+## Tài khoản có sẵn
 
-```bash
-dotnet run --project GuildApi
-# hoặc: cd GuildApi && dotnet run
-```
-
-Tùy chọn (không bắt buộc): nếu không muốn ghi mật khẩu vào `appsettings.json`, dùng user-secrets:
-
-```bash
-cd GuildApi
-dotnet user-secrets init
-dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost;Port=3306;Database=gam106_guild;User ID=root;Password=MAT_KHAU_THAT;AllowPublicKeyRetrieval=True;"
-```
-
-Swagger: <http://localhost:5000/swagger> (hoặc cổng hiển thị trong console).
-
-Lần chạy đầu tiên ứng dụng tự động:
-
-1. `Database.MigrateAsync()` – tạo database `gam106_guild` và toàn bộ bảng theo sơ đồ.
-2. Seed dữ liệu mẫu (chỉ khi bảng `Player` đang trống).
-
-Lưu ý: `Jwt:Key` trong `appsettings.json` là **key demo 71 ký tự dùng cho bài thi**; môi trường Production thật phải thay bằng `Jwt__Key` (tối thiểu 32 byte, ứng dụng từ chối khởi động nếu thiếu/ngắn).
-
-## 3. Tài khoản test
-
-Mật khẩu chung: `Abc@123`. Mọi tài khoản có 1000 Gold.
+Mật khẩu của tất cả tài khoản: `Abc@123`. Mỗi tài khoản có 1000 Gold.
 
 | Username | Vai trò | Bang |
 |---|---|---|
-| admin | Admin | Không tham gia bang |
-| player01 | Player | Long Môn – Leader |
-| player02 | Player | Long Môn – Officer |
-| player03 | Player | Long Môn – Member |
-| player04 | Player | Long Môn – Member |
-| player05 | Player | Phượng Hoàng – Leader |
-| player06 | Player | Phượng Hoàng – Officer |
-| player07 | Player | Phượng Hoàng – Member |
+| admin | Admin | – |
+| player01 | Player | Long Môn (Leader) |
+| player02 | Player | Long Môn (Officer) |
+| player03, player04 | Player | Long Môn (Member) |
+| player05 | Player | Phượng Hoàng (Leader) |
+| player06 | Player | Phượng Hoàng (Officer) |
+| player07 | Player | Phượng Hoàng (Member) |
 | player08 | Player | Chưa có bang |
-| player09 | Player | Chưa có bang (đơn Pending vào Long Môn) |
-| player10 | Player | Chưa có bang (đơn Pending vào Phượng Hoàng) |
+| player09 | Player | Chưa có bang, có đơn chờ duyệt vào Long Môn |
+| player10 | Player | Chưa có bang, có đơn chờ duyệt vào Phượng Hoàng |
 
-Đơn có sẵn: player04 → Long Môn (Accepted), player08 → Phượng Hoàng (Rejected), player09 → Long Môn (Pending), player10 → Phượng Hoàng (Pending).
+Đơn xin gia nhập có sẵn đủ 3 trạng thái: Accepted (player04), Rejected (player08), Pending (player09, player10).
 
-## 4. Thử bằng Swagger với cookie
+## Đăng nhập trên Swagger
 
-1. Gọi `POST /api/auth/login` với ví dụ:
+1. Gọi `POST /api/auth/login`:
    ```json
    { "username": "player01", "password": "Abc@123" }
    ```
-2. Token JWT được set tự động vào cookie `access_token` (HttpOnly, SameSite=Strict). Swagger UI của trình duyệt tự gửi cookie cho các request sau; không cần copy token.
-3. Gọi `POST /api/auth/logout` để đăng xuất (token bị thu hồi và cookie bị xóa).
+2. Server lưu token vào cookie `access_token` (HttpOnly), trình duyệt tự gửi cookie ở các request sau. Token không trả trong body.
+3. Gọi `POST /api/auth/logout` để đăng xuất.
 
-## 5. Danh sách endpoint
+## Danh sách API
 
 | Method | Đường dẫn | Quyền |
 |---|---|---|
-| POST | /api/auth/register | Anonymous |
-| POST | /api/auth/login | Anonymous |
+| POST | /api/auth/register | Không cần đăng nhập |
+| POST | /api/auth/login | Không cần đăng nhập |
 | POST | /api/auth/logout | Đã đăng nhập |
 | GET | /api/me | Đã đăng nhập |
 | PUT | /api/me/password | Đã đăng nhập |
 | GET | /api/me/join-requests | Đã đăng nhập |
 | POST | /api/me/join-requests/{requestId}/cancel | Đã đăng nhập |
-| GET | /api/guilds?page&pageSize&keyword | Đã đăng nhập (kể cả Admin) |
+| GET | /api/guilds | Đã đăng nhập |
 | POST | /api/guilds | Player |
 | POST | /api/guilds/{guildId}/join-requests | Player |
-| GET | /api/my-guild/members | Thành viên bang (mọi Rank) |
+| GET | /api/my-guild/members | Thành viên bang |
 | POST | /api/my-guild/contributions | Thành viên bang |
 | POST | /api/my-guild/leave | Thành viên bang |
-| GET | /api/my-guild/join-requests | Officer/Leader |
-| POST | /api/my-guild/join-requests/{requestId}/approve | Officer/Leader |
-| POST | /api/my-guild/join-requests/{requestId}/reject | Officer/Leader |
-| DELETE | /api/my-guild/members/{playerId} | Officer/Leader |
+| GET | /api/my-guild/join-requests | Officer, Leader |
+| POST | /api/my-guild/join-requests/{requestId}/approve | Officer, Leader |
+| POST | /api/my-guild/join-requests/{requestId}/reject | Officer, Leader |
+| DELETE | /api/my-guild/members/{playerId} | Officer, Leader |
 | PUT | /api/my-guild | Leader |
 | POST | /api/my-guild/members/{playerId}/promote | Leader |
 | POST | /api/my-guild/members/{playerId}/demote | Leader |
 | POST | /api/my-guild/transfer-leader | Leader |
 | DELETE | /api/my-guild | Leader |
-| GET | /api/admin/players?page&pageSize&keyword | Admin |
+| GET | /api/admin/players | Admin |
 | POST | /api/admin/players/{playerId}/lock | Admin |
 | POST | /api/admin/players/{playerId}/unlock | Admin |
 
-Quyền Leader/Officer/Member được kiểm tra bằng policy + authorization handler **đọc Rank từ CSDL ở mỗi request**, không lấy từ JWT. Vì vậy giáng chức/đuổi/nhường Leader có hiệu lực ngay với phiên đang đăng nhập.
+Quyền Admin/Player kiểm tra bằng Role. Quyền Leader/Officer/Member kiểm tra bằng policy, Rank được đọc từ CSDL ở mỗi request, nên bị giáng chức, bị đuổi hay nhường Leader thì mất quyền ngay mà không cần đăng nhập lại.
 
-## 6. Quy ước mã lỗi
+## Mã lỗi
 
-Mọi lỗi đều trả JSON `{"message": "..."}` tiếng Việt có dấu, kể cả lỗi 401/403/404/405/415 của framework.
+Mọi lỗi trả về dạng `{"message": "..."}` bằng tiếng Việt.
 
-| Mã | Ý nghĩa |
+| Mã | Khi nào |
 |---|---|
-| 400 | Dữ liệu sai hoặc vi phạm quy tắc nghiệp vụ |
-| 401 | Chưa đăng nhập / sai đăng nhập / token hết hiệu lực (đăng xuất, đổi mật khẩu, bị khóa) |
-| 403 | Không đủ quyền (Role/Rank) hoặc tài khoản bị khóa khi đăng nhập |
-| 404 | Không tìm thấy tài nguyên (hoặc không thuộc bang của mình) |
-| 409 | Trùng dữ liệu (Username, tên bang, đơn Pending, duplicate key khi chạy đồng thời) |
-| 500 | Lỗi hệ thống (log lại chi tiết, không lộ thông tin) |
+| 400 | Dữ liệu sai hoặc vi phạm quy tắc |
+| 401 | Chưa đăng nhập, sai tài khoản/mật khẩu, phiên hết hiệu lực, tài khoản bị khóa khi đang đăng nhập |
+| 403 | Không đủ quyền, hoặc đăng nhập vào tài khoản đã bị khóa |
+| 404 | Không tìm thấy dữ liệu |
+| 409 | Trùng dữ liệu (username, tên bang, đã có đơn chờ duyệt) |
 
-## 7. GIẢ ĐỊNH (tự quyết định, đã đối chiếu đề)
+## Một số giả định
 
-1. **JoinRequest.GuildId cho phép NULL, OnDelete SetNull.** Đề yêu cầu giải tán bang phải chuyển các đơn Pending sang Rejected rồi xóa bang. Nếu GuildId NOT NULL thì buộc phải Restrict (không xóa được bang) hoặc Cascade (mất đơn). Cho phép NULL giữ lại lịch sử đơn Rejected sau khi bang bị xóa; khi hiển thị, đơn có GuildId NULL mang tên bang `"(Bang đã giải tán)"`.
-2. **Leader ở một mình không được rời bang**, phải dùng chức năng giải tán. Quy tắc này giữ bất biến "mỗi bang luôn có đúng 1 Leader".
-3. **Phân trang sai quy tắc trả 400** (page < 1, pageSize ngoài 1–20), không tự kẹp giá trị.
-4. **Admin xem được danh sách bang** (`GET /api/guilds`) vì đề ghi "mọi người chơi đều xem được"; Admin bị chặn ở mọi thao tác tham gia bang.
-5. **Hủy đơn có ghi HandledAt** (thời điểm xử lý) dù đề chỉ ghi đổi trạng thái Cancelled.
-6. **Denylist đăng xuất nằm trong bộ nhớ (IMemoryCache)**; khởi động lại ứng dụng thì danh sách mất. Token cũ vẫn chết nếu mật khẩu đã đổi (nhờ claim `pwd`), còn token đã đăng xuất trước khi restart thì có thể dùng lại cho tới khi hết hạn.
-7. **`Jwt:Key` trong `appsettings.json` chỉ là key demo** cho bài thi; production phải cấp qua `Jwt__Key`.
-8. Tìm kiếm theo tên/username dùng `LIKE` có escape `%`, `_`, `\`.
-9. Đơn xin gia nhập bị từ chối/duyệt/hủy đều ghi `HandledAt = DateTime.UtcNow`.
-10. **DisplayName và GuildName dùng varchar(50) với bộ ký tự utf8mb4 thay cho nvarchar(50).** Trong MySQL, NVARCHAR chỉ là bí danh của utf8mb3 (đã lỗi thời), còn utf8mb4 lưu đủ tiếng Việt và cho phép dùng collation utf8mb4_0900_as_ci để chống trùng tên bang không phân biệt hoa thường.
+1. **`JoinRequest.GuildId` cho phép NULL.** Khi giải tán bang, các đơn Pending phải chuyển Rejected rồi mới xóa bang. Nếu không cho NULL thì hoặc không xóa được bang, hoặc xóa bang sẽ xóa luôn các đơn đó. Đơn của bang đã giải tán hiển thị tên `(Bang đã giải tán)`.
+2. **Leader không được rời bang**, kể cả khi chỉ còn một mình; lúc đó phải dùng chức năng giải tán. Như vậy mỗi bang luôn có đúng một Leader.
+3. **`DisplayName` và `GuildName` dùng `varchar(50)` bộ mã utf8mb4** thay cho `nvarchar(50)`. Trong MySQL, `nvarchar` là utf8mb3 (cũ). utf8mb4 vẫn lưu đủ tiếng Việt và cho phép dùng collation `utf8mb4_0900_as_ci`: tên bang không phân biệt hoa thường nhưng vẫn phân biệt dấu ("Long Môn" khác "Long Mon").
+4. **Phân trang sai** (page < 1 hoặc pageSize ngoài 1–20) trả lỗi 400.
+5. **Đăng xuất:** token bị đưa vào danh sách thu hồi lưu trong bộ nhớ, nên nếu khởi động lại server thì danh sách này mất. **Đổi mật khẩu:** mọi token cũ mất hiệu lực vĩnh viễn, vì token có lưu dấu vân tay của mật khẩu.
+6. Admin xem được danh sách bang nhưng không được tạo bang hay gửi đơn.

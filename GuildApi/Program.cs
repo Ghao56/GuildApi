@@ -128,6 +128,12 @@ builder.Services
                 http.Items[AuthKeys.CurrentPlayer] = player;
             },
 
+            OnAuthenticationFailed = context =>
+            {
+                context.HttpContext.Items[AuthKeys.FailureMessage] = Messages.SessionExpired;
+                return Task.CompletedTask;
+            },
+
             OnChallenge = async context =>
             {
                 context.HandleResponse();

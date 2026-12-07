@@ -59,6 +59,25 @@ public sealed class GuildService(
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
+    // Phải gọi NGAY sau BeginTransactionAsync: câu lệnh đầu tiên trong transaction
+    // là locking read để snapshot REPEATABLE READ được tạo sau khi đã giữ khóa.
+    private async Task<GuildMember> LockMyMembershipAsync(CancellationToken cancellationToken)
+    {
+        var locked = await db.Guilds
+            .FromSqlInterpolated($@"SELECT g.* FROM `Guild` g
+                JOIN `GuildMember` m ON m.`GuildId` = g.`GuildId`
+                WHERE m.`PlayerId` = {PlayerId} FOR UPDATE")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        if (locked.Count == 0)
+        {
+            throw new ForbiddenException("Bạn chưa tham gia bang hội nào.");
+        }
+
+        return await db.GuildMembers.FirstAsync(member => member.PlayerId == PlayerId, cancellationToken);
+    }
+
     public async Task<PagedResponse<GuildListItemResponse>> GetGuildsAsync(
         int page, int pageSize, string? keyword, CancellationToken cancellationToken)
     {
@@ -345,7 +364,9 @@ public sealed class GuildService(
 
     public async Task LeaveAsync(CancellationToken cancellationToken)
     {
-        var membership = await RequireMembershipAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var membership = await LockMyMembershipAsync(cancellationToken);
 
         if (membership.Rank == Ranks.Leader)
         {
@@ -362,6 +383,7 @@ public sealed class GuildService(
 
         db.GuildMembers.Remove(membership);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<PendingJoinRequestResponse>> GetPendingRequestsAsync(
@@ -441,7 +463,13 @@ public sealed class GuildService(
 
     public async Task RejectAsync(int requestId, CancellationToken cancellationToken)
     {
-        var membership = await RequireMembershipAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var membership = await LockMyMembershipAsync(cancellationToken);
+        if (membership.Rank == Ranks.Member)
+        {
+            throw new ForbiddenException("Bạn không đủ quyền trong bang để thực hiện thao tác này.");
+        }
 
         var joinRequest = await db.JoinRequests.FirstOrDefaultAsync(
             request => request.RequestId == requestId && request.GuildId == membership.GuildId,
@@ -456,6 +484,7 @@ public sealed class GuildService(
         joinRequest.Status = RequestStatuses.Rejected;
         joinRequest.HandledAt = DateTime.UtcNow;
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task KickAsync(int playerId, CancellationToken cancellationToken)
@@ -548,11 +577,17 @@ public sealed class GuildService(
 
     public async Task PromoteAsync(int playerId, CancellationToken cancellationToken)
     {
-        var membership = await RequireMembershipAsync(cancellationToken);
-
         if (playerId == PlayerId)
         {
             throw new BadRequestException("Không thể thăng chức cho chính mình.");
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var membership = await LockMyMembershipAsync(cancellationToken);
+        if (membership.Rank != Ranks.Leader)
+        {
+            throw new ForbiddenException("Bạn không đủ quyền trong bang để thực hiện thao tác này.");
         }
 
         var target = await db.GuildMembers.FirstOrDefaultAsync(
@@ -575,11 +610,18 @@ public sealed class GuildService(
 
         target.Rank = Ranks.Officer;
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task DemoteAsync(int playerId, CancellationToken cancellationToken)
     {
-        var membership = await RequireMembershipAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var membership = await LockMyMembershipAsync(cancellationToken);
+        if (membership.Rank != Ranks.Leader)
+        {
+            throw new ForbiddenException("Bạn không đủ quyền trong bang để thực hiện thao tác này.");
+        }
 
         var target = await db.GuildMembers.FirstOrDefaultAsync(
             member => member.PlayerId == playerId && member.GuildId == membership.GuildId,
@@ -593,23 +635,28 @@ public sealed class GuildService(
 
         target.Rank = Ranks.Member;
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task TransferLeaderAsync(int playerId, CancellationToken cancellationToken)
     {
-        var membership = await RequireMembershipAsync(cancellationToken);
-
         if (playerId == PlayerId)
         {
             throw new BadRequestException("Không thể nhường chức Leader cho chính mình.");
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var membership = await LockMyMembershipAsync(cancellationToken);
+        if (membership.Rank != Ranks.Leader)
+        {
+            throw new ForbiddenException("Bạn không đủ quyền trong bang để thực hiện thao tác này.");
         }
 
         var target = await db.GuildMembers.FirstOrDefaultAsync(
             member => member.PlayerId == playerId && member.GuildId == membership.GuildId,
             cancellationToken)
             ?? throw new NotFoundException("Không tìm thấy thành viên trong bang.");
-
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         membership.Rank = Ranks.Member;
         target.Rank = Ranks.Leader;

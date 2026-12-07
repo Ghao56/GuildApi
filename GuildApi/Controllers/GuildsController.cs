@@ -1,6 +1,7 @@
 using GuildApi.Common;
 using GuildApi.Dtos;
 using GuildApi.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GuildApi.Controllers;
@@ -21,6 +22,7 @@ public sealed class GuildsController(IGuildService guildService) : ControllerBas
         Ok(await guildService.GetGuildsAsync(page, pageSize, keyword, cancellationToken));
 
     [HttpPost]
+    [Authorize(Roles = Roles.Player)]
     [ProducesResponseType<GuildListItemResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status401Unauthorized)]
@@ -35,6 +37,7 @@ public sealed class GuildsController(IGuildService guildService) : ControllerBas
     }
 
     [HttpPost("{guildId:int}/join-requests")]
+    [Authorize(Roles = Roles.Player)]
     [ProducesResponseType<MyJoinRequestResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<MessageResponse>(StatusCodes.Status401Unauthorized)]
