@@ -35,7 +35,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 
-builder.Services.AddScoped<TokenDenylist>();
+builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<AuthSession>();
 builder.Services.AddScoped<CurrentPlayerAccessor>();
@@ -67,7 +67,23 @@ builder.Services
         {
             OnMessageReceived = context =>
             {
-                if (context.Request.Cookies.TryGetValue(AuthKeys.CookieName, out var token))
+                var http = context.HttpContext;
+                var token = http.Request.Cookies.TryGetValue(AuthKeys.CookieName, out var sessionId)
+                    ? http.RequestServices.GetRequiredService<SessionStore>().GetToken(sessionId)
+                    : null;
+
+                if (token is null)
+                {
+                    // Có cookie nhưng phiên không còn (đã đăng xuất / server restart / hết hạn).
+                    if (sessionId is not null)
+                    {
+                        http.Items[AuthKeys.FailureMessage] = Messages.SessionExpired;
+                    }
+
+                    // Chỉ chấp nhận phiên trong cookie, bỏ qua header Authorization: Bearer.
+                    context.NoResult();
+                }
+                else
                 {
                     context.Token = token;
                 }
@@ -86,15 +102,6 @@ builder.Services
                 {
                     http.Items[AuthKeys.FailureMessage] = Messages.SessionExpired;
                     context.Fail("Token không hợp lệ.");
-                    return;
-                }
-
-                var jti = principal.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
-                var denylist = services.GetRequiredService<TokenDenylist>();
-                if (string.IsNullOrEmpty(jti) || denylist.IsRevoked(jti))
-                {
-                    http.Items[AuthKeys.FailureMessage] = Messages.SessionExpired;
-                    context.Fail("Token đã bị thu hồi.");
                     return;
                 }
 
@@ -202,7 +209,7 @@ builder.Services.AddSwaggerGen(options =>
         Type = SecuritySchemeType.ApiKey,
         In = ParameterLocation.Cookie,
         Name = AuthKeys.CookieName,
-        Description = "Cookie HttpOnly được set tự động sau khi gọi POST /api/auth/login."
+        Description = "Cookie HttpOnly chứa mã phiên, được set tự động sau khi gọi POST /api/auth/login."
     });
     options.AddSecurityRequirement(new OpenApiSecurityRequirement
     {

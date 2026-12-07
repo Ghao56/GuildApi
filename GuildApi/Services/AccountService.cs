@@ -34,14 +34,14 @@ public sealed class AccountService(
                 GuildId = (int?)item.GuildMember!.GuildId,
                 GuildName = item.GuildMember!.Guild.GuildName,
                 Rank = item.GuildMember!.Rank,
-                ContributedGold = item.GuildMember!.ContributedGold
+                ContributedGold = (int?)item.GuildMember!.ContributedGold
             })
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException("Không tìm thấy tài khoản.");
 
         var guild = player.GuildId is null
             ? null
-            : new MeGuildResponse(player.GuildId.Value, player.GuildName!, player.Rank!, player.ContributedGold);
+            : new MeGuildResponse(player.GuildId.Value, player.GuildName!, player.Rank!, player.ContributedGold ?? 0);
 
         return new MeResponse(player.PlayerId, player.Username, player.DisplayName, player.Gold, player.Role, guild);
     }
@@ -65,7 +65,7 @@ public sealed class AccountService(
         player.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
         await db.SaveChangesAsync(cancellationToken);
 
-        // Claim pwd đã đổi nên mọi token cũ chết ngay; thu hồi thêm jti hiện tại và xóa cookie.
+        // Claim pwd đã đổi nên mọi token cũ chết ngay; hủy phiên hiện tại và xóa cookie.
         session.SignOut();
     }
 }

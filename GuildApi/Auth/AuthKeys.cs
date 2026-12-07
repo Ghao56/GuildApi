@@ -4,7 +4,7 @@ namespace GuildApi.Auth;
 
 public static class AuthKeys
 {
-    public const string CookieName = "access_token";
+    public const string CookieName = "session_id";
     public const string FailureMessage = "AuthFailureMessage";
     public const string CurrentPlayer = "CurrentPlayer";
 }

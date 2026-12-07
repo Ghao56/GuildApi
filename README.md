@@ -49,7 +49,7 @@ Mật khẩu của tất cả tài khoản: `Abc@123`. Mỗi tài khoản có 10
    ```json
    { "username": "player01", "password": "Abc@123" }
    ```
-2. Server lưu token vào cookie `access_token` (HttpOnly), trình duyệt tự gửi cookie ở các request sau. Token không trả trong body.
+2. Server tạo phiên và lưu **mã phiên ngẫu nhiên** vào cookie `session_id` (HttpOnly). JWT được giữ phía server, không trả trong body và không nằm trong cookie. Trình duyệt tự gửi cookie ở các request sau.
 3. Gọi `POST /api/auth/logout` để đăng xuất.
 
 ## Danh sách API
@@ -102,5 +102,5 @@ Mọi lỗi trả về dạng `{"message": "..."}` bằng tiếng Việt.
 2. **Leader không được rời bang**, kể cả khi chỉ còn một mình; lúc đó phải dùng chức năng giải tán. Như vậy mỗi bang luôn có đúng một Leader.
 3. **`DisplayName` và `GuildName` dùng `varchar(50)` bộ mã utf8mb4** thay cho `nvarchar(50)`. Trong MySQL, `nvarchar` là utf8mb3 (cũ). utf8mb4 vẫn lưu đủ tiếng Việt và cho phép dùng collation `utf8mb4_0900_as_ci`: tên bang không phân biệt hoa thường nhưng vẫn phân biệt dấu ("Long Môn" khác "Long Mon").
 4. **Phân trang sai** (page < 1 hoặc pageSize ngoài 1–20) trả lỗi 400.
-5. **Đăng xuất:** token bị đưa vào danh sách thu hồi lưu trong bộ nhớ, nên nếu khởi động lại server thì danh sách này mất. **Đổi mật khẩu:** mọi token cũ mất hiệu lực vĩnh viễn, vì token có lưu dấu vân tay của mật khẩu.
+5. **Phiên đăng nhập:** cookie chỉ chứa mã phiên ngẫu nhiên; JWT được giữ trong bộ nhớ server. Đăng xuất xóa phiên nên token mất hiệu lực ngay. Khởi động lại server thì mọi phiên bị hủy (người dùng phải đăng nhập lại) — đây là hướng an toàn. **Đổi mật khẩu:** mọi token cũ mất hiệu lực vĩnh viễn, vì token có lưu dấu vân tay của mật khẩu.
 6. Admin xem được danh sách bang nhưng không được tạo bang hay gửi đơn.
