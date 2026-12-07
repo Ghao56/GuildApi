@@ -18,7 +18,7 @@ namespace GuildApi.Migrations
                 {
                     GuildId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    GuildName = table.Column<string>(type: "varchar(50)", nullable: false, collation: "utf8mb4_0900_as_ci"),
+                    GuildName = table.Column<string>(type: "varchar(50)", nullable: false, collation: "utf8mb4_unicode_ci"),
                     MaxMembers = table.Column<int>(type: "int", nullable: false),
                     Treasury = table.Column<int>(type: "int", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "datetime", nullable: false)
@@ -29,7 +29,7 @@ namespace GuildApi.Migrations
                     table.CheckConstraint("CK_Guild_MaxMembers", "`MaxMembers` BETWEEN 10 AND 50");
                     table.CheckConstraint("CK_Guild_Treasury", "`Treasury` >= 0");
                 })
-                .Annotation("Relational:Collation", "utf8mb4_0900_ai_ci");
+                .Annotation("Relational:Collation", "utf8mb4_unicode_ci");
 
             migrationBuilder.CreateTable(
                 name: "Player",
@@ -37,11 +37,11 @@ namespace GuildApi.Migrations
                 {
                     PlayerId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    Username = table.Column<string>(type: "varchar(20)", nullable: false, collation: "utf8mb4_0900_ai_ci"),
-                    DisplayName = table.Column<string>(type: "varchar(50)", nullable: false, collation: "utf8mb4_0900_ai_ci"),
-                    PasswordHash = table.Column<string>(type: "varchar(255)", nullable: false, collation: "utf8mb4_0900_ai_ci"),
+                    Username = table.Column<string>(type: "varchar(20)", nullable: false, collation: "utf8mb4_unicode_ci"),
+                    DisplayName = table.Column<string>(type: "varchar(50)", nullable: false, collation: "utf8mb4_unicode_ci"),
+                    PasswordHash = table.Column<string>(type: "varchar(255)", nullable: false, collation: "utf8mb4_unicode_ci"),
                     Gold = table.Column<int>(type: "int", nullable: false),
-                    Role = table.Column<string>(type: "varchar(10)", nullable: false, collation: "utf8mb4_0900_ai_ci"),
+                    Role = table.Column<string>(type: "varchar(10)", nullable: false, collation: "utf8mb4_unicode_ci"),
                     IsLocked = table.Column<bool>(type: "bit(1)", nullable: false)
                 },
                 constraints: table =>
@@ -50,7 +50,7 @@ namespace GuildApi.Migrations
                     table.CheckConstraint("CK_Player_Gold", "`Gold` >= 0");
                     table.CheckConstraint("CK_Player_Role", "`Role` IN ('Player', 'Admin')");
                 })
-                .Annotation("Relational:Collation", "utf8mb4_0900_ai_ci");
+                .Annotation("Relational:Collation", "utf8mb4_unicode_ci");
 
             migrationBuilder.CreateTable(
                 name: "GuildMember",
@@ -58,7 +58,7 @@ namespace GuildApi.Migrations
                 {
                     PlayerId = table.Column<int>(type: "int", nullable: false),
                     GuildId = table.Column<int>(type: "int", nullable: false),
-                    Rank = table.Column<string>(type: "varchar(10)", nullable: false, collation: "utf8mb4_0900_ai_ci"),
+                    Rank = table.Column<string>(type: "varchar(10)", nullable: false, collation: "utf8mb4_unicode_ci"),
                     ContributedGold = table.Column<int>(type: "int", nullable: false),
                     JoinedAt = table.Column<DateTime>(type: "datetime", nullable: false)
                 },
@@ -80,7 +80,7 @@ namespace GuildApi.Migrations
                         principalColumn: "PlayerId",
                         onDelete: ReferentialAction.Restrict);
                 })
-                .Annotation("Relational:Collation", "utf8mb4_0900_ai_ci");
+                .Annotation("Relational:Collation", "utf8mb4_unicode_ci");
 
             migrationBuilder.CreateTable(
                 name: "JoinRequest",
@@ -90,7 +90,7 @@ namespace GuildApi.Migrations
                         .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
                     PlayerId = table.Column<int>(type: "int", nullable: false),
                     GuildId = table.Column<int>(type: "int", nullable: true),
-                    Status = table.Column<string>(type: "varchar(10)", nullable: false, collation: "utf8mb4_0900_ai_ci"),
+                    Status = table.Column<string>(type: "varchar(10)", nullable: false, collation: "utf8mb4_unicode_ci"),
                     CreatedAt = table.Column<DateTime>(type: "datetime", nullable: false),
                     HandledAt = table.Column<DateTime>(type: "datetime", nullable: true)
                 },
@@ -111,7 +111,7 @@ namespace GuildApi.Migrations
                         principalColumn: "PlayerId",
                         onDelete: ReferentialAction.Restrict);
                 })
-                .Annotation("Relational:Collation", "utf8mb4_0900_ai_ci");
+                .Annotation("Relational:Collation", "utf8mb4_unicode_ci");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Guild_GuildName",

@@ -28,7 +28,7 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(
         connectionString,
-        new MySqlServerVersion(new Version(8, 0, 0)),
+        new MariaDbServerVersion(new Version(10, 4, 0)),
         mysql => mysql.DefaultDataTypeMappings(mappings =>
             mappings.WithClrBoolean(MySqlBooleanType.Bit1))));
 

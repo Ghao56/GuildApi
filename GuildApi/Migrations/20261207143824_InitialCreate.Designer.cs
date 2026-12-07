@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace GuildApi.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261207075503_InitialCreate")]
+    [Migration("20261207143824_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -20,7 +20,7 @@ namespace GuildApi.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .UseCollation("utf8mb4_0900_ai_ci")
+                .UseCollation("utf8mb4_unicode_ci")
                 .HasAnnotation("ProductVersion", "9.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
@@ -40,7 +40,7 @@ namespace GuildApi.Migrations
                     b.Property<string>("GuildName")
                         .IsRequired()
                         .HasColumnType("varchar(50)")
-                        .UseCollation("utf8mb4_0900_as_ci");
+                        .UseCollation("utf8mb4_unicode_ci");
 
                     b.Property<int>("MaxMembers")
                         .HasColumnType("int");

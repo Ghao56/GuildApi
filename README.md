@@ -100,7 +100,7 @@ Mọi lỗi trả về dạng `{"message": "..."}` bằng tiếng Việt.
 
 1. **`JoinRequest.GuildId` cho phép NULL.** Khi giải tán bang, các đơn Pending phải chuyển Rejected rồi mới xóa bang. Nếu không cho NULL thì hoặc không xóa được bang, hoặc xóa bang sẽ xóa luôn các đơn đó. Đơn của bang đã giải tán hiển thị tên `(Bang đã giải tán)`.
 2. **Leader không được rời bang**, kể cả khi chỉ còn một mình; lúc đó phải dùng chức năng giải tán. Như vậy mỗi bang luôn có đúng một Leader.
-3. **`DisplayName` và `GuildName` dùng `varchar(50)` bộ mã utf8mb4** thay cho `nvarchar(50)`. Trong MySQL, `nvarchar` là utf8mb3 (cũ). utf8mb4 vẫn lưu đủ tiếng Việt và cho phép dùng collation `utf8mb4_0900_as_ci`: tên bang không phân biệt hoa thường nhưng vẫn phân biệt dấu ("Long Môn" khác "Long Mon").
+3. **`DisplayName` và `GuildName` dùng `varchar(50)` bộ mã utf8mb4** thay cho `nvarchar(50)`. Trong MySQL, `nvarchar` là utf8mb3 (cũ). Server đang chạy MariaDB 10.4 nên dùng collation `utf8mb4_unicode_ci` (MariaDB 10.4 không hỗ trợ `utf8mb4_0900_*` của MySQL 8): tên bang không phân biệt hoa thường và không phân biệt dấu — "Long Môn" trùng "Long Mon".
 4. **Phân trang sai** (page < 1 hoặc pageSize ngoài 1–20) trả lỗi 400.
 5. **Phiên đăng nhập:** cookie chỉ chứa mã phiên ngẫu nhiên; JWT được giữ trong bộ nhớ server. Đăng xuất xóa phiên nên token mất hiệu lực ngay. Khởi động lại server thì mọi phiên bị hủy (người dùng phải đăng nhập lại) — đây là hướng an toàn. **Đổi mật khẩu:** mọi token cũ mất hiệu lực vĩnh viễn, vì token có lưu dấu vân tay của mật khẩu.
 6. Admin xem được danh sách bang nhưng không được tạo bang hay gửi đơn.

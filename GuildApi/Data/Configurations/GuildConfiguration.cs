@@ -13,7 +13,7 @@ public sealed class GuildConfiguration : IEntityTypeConfiguration<Guild>
 
         builder.Property(guild => guild.GuildName)
             .HasColumnType("varchar(50)")
-            .UseCollation("utf8mb4_0900_as_ci")
+            .UseCollation("utf8mb4_unicode_ci")
             .IsRequired();
         builder.HasIndex(guild => guild.GuildName).IsUnique();
 
