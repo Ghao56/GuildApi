@@ -17,6 +17,8 @@ using Pomelo.EntityFrameworkCore.MySql.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+
 var jwtSection = builder.Configuration.GetSection("Jwt");
 var jwt = jwtSection.Get<JwtOptions>() ?? new JwtOptions();
 
@@ -236,7 +238,8 @@ using (var scope = app.Services.CreateScope())
     catch (Exception ex) when (ex is MySqlException || ex.InnerException is MySqlException)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
-        Console.Error.WriteLine("Cần MySQL 8.0 trở lên; MariaDB và MySQL 5.7 không được hỗ trợ.");
+        Console.Error.WriteLine($"Không thể khởi tạo CSDL: {(ex.InnerException ?? ex).Message}");
+        Console.Error.WriteLine("Cần MySQL 8.0 trở lên hoặc MariaDB 10.4 trở lên.");
         Environment.ExitCode = 1;
         return;
     }

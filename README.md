@@ -6,16 +6,23 @@ Web API quản lý bang hội cho game online.
 
 ## Cài đặt và chạy
 
-Yêu cầu: .NET SDK 9, MySQL 8 trở lên.
+Yêu cầu: .NET SDK 9, MySQL 8 trở lên hoặc MariaDB 10.4 trở lên.
 
-**MariaDB và MySQL 5.7 không được hỗ trợ.**
+**MySQL 5.7 không được hỗ trợ.**
 
 1. Clone repo:
    ```bash
    git clone <link-repo>
    cd <ten-thu-muc-repo>
    ```
-2. Mở `GuildApi/appsettings.json`, điền mật khẩu MySQL của máy bạn vào `Password=` trong `ConnectionStrings:Default` (mặc định để trống).
+2. Điền chuỗi kết nối của máy bạn (nhất là `Password=`) vào `GuildApi/appsettings.Local.json`. File này đã được gitignore và tự động được nạp đè lên `appsettings.json`, nên không cần sửa file chính:
+   ```json
+   {
+     "ConnectionStrings": {
+       "Default": "Server=localhost;Port=3306;Database=gam106_guild;User ID=root;Password=mat-khau-cua-ban;AllowPublicKeyRetrieval=True;"
+     }
+   }
+   ```
 3. Chạy:
    ```bash
    dotnet run --project GuildApi
